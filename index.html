@@ -102,6 +102,26 @@ input[type=search]{height:52px;width:100%;border-radius:14px;border:1px solid #D
 .notice{background:var(--btnSoft);border:1px solid var(--btnLine);color:var(--btnInk);border-radius:14px;padding:12px 14px;font-size:14px}
 .kv{padding:0 16px}.kv>div{display:flex;align-items:center;min-height:56px;border-bottom:1px solid var(--line);gap:12px}.kv>div:last-child{border-bottom:0}
 .kv span{width:110px;flex:none;font-size:14px;color:var(--soft)}.kv b{font-weight:600}
+.eve{display:flex;flex-direction:column;gap:14px}
+.trips{display:flex;flex-direction:column;gap:14px}
+.trip{display:flex;flex-direction:column;gap:12px;padding:18px 18px 10px;border-left:6px solid var(--acc)}
+.trip.out{--acc:#2563EB}.trip.home{--acc:#0F766E}
+.trip-head{display:flex;align-items:center;gap:10px}
+.trip-head .ic{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 12%,#fff);color:var(--acc)}
+.trip-head div{flex:1;display:flex;flex-direction:column}
+.trip-head b{font-size:20px;line-height:1.2}
+.trip-time{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.trip-time .big{font-size:44px;line-height:1;font-weight:700;letter-spacing:-1px}
+.trip-time span{font-size:16px;color:var(--soft)}
+.trip .tl{padding:4px 0 0;border-top:1px solid var(--line);padding-top:14px}
+.trip .alert{margin-bottom:8px}
+.wxcard{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.wxcard .cols{display:flex}
+.wxcard .cols>div{flex:1;display:flex;align-items:center;gap:12px}
+.wxcard .cols>div+div{border-left:1px solid var(--line);padding-left:16px}
+.wxcard svg{width:44px;height:44px;flex:none}
+.wxcard b{font-size:22px;line-height:1.1}
+@media (min-width:700px){.wrap.wide{max-width:900px}.trips{flex-direction:row;align-items:stretch}.trips>*{flex:1}}
 footer{text-align:center;font-size:12px;color:#737373;padding:4px 0 8px}
 footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -139,7 +159,10 @@ const ICON = {
   snow: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20"/><path d="M3.3 7l17.4 10"/><path d="M3.3 17L20.7 7"/><path d="m9 4 3 2 3-2"/><path d="m9 20 3-2 3 2"/></svg>',
   rain: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 8 3.5 3.5 0 0 0 7 15z"/><path d="m8 18-1 3"/><path d="m12 18-1 3"/><path d="m16 18-1 3"/></svg>',
   cloud: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5C5C5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/></svg>',
-  sun: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+  sun: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#FDE68A"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  partsun: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#D97706"><circle cx="9" cy="8" r="3.2" fill="#FDE68A"/><path d="M9 1.8v1.4M2.8 8h1.4M4.6 3.6l1 1M13.4 3.6l-1 1"/></g><path d="M9 20h9a3.5 3.5 0 0 0 .5-7 5 5 0 0 0-9.4 1.2A3 3 0 0 0 9 20z" fill="#fff" stroke="#5C5C5C"/></svg>',
+  work: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
+  house: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>'
 };
 const MODE = {
   bus: {name: 'Buss', the: 'Bussen', chip: '#FEE2E2', line: '#DC2626'},
@@ -210,8 +233,8 @@ function describe(sym) {
   if (/rain/.test(s)) return {text: /light/.test(s) ? 'lett regn' : 'regn', icon: 'rain'};
   if (/fog/.test(s)) return {text: 'tåke', icon: 'cloud'};
   if (/clearsky/.test(s)) return {text: 'klart', icon: 'sun'};
-  if (/fair/.test(s)) return {text: 'lettskyet', icon: 'sun'};
-  if (/partlycloudy/.test(s)) return {text: 'delvis skyet', icon: 'cloud'};
+  if (/fair/.test(s)) return {text: 'lettskyet', icon: 'partsun'};
+  if (/partlycloudy/.test(s)) return {text: 'delvis skyet', icon: 'partsun'};
   return {text: 'overskyet', icon: 'cloud'};
 }
 const wxText = w => w ? `${w.temp < 0 ? '−' + Math.abs(w.temp) : w.temp}° · ${w.text}` : '';
@@ -228,6 +251,7 @@ const ends = (d = dir()) => d === 'out' ? [S.route.from, S.route.to] : [S.route.
 function render() {
   clearTimeout(timer);
   const root = $('#root');
+  root.classList.toggle('wide', view === 'app' && tab === 'eve');
   if (view === 'welcome') root.innerHTML = welcomeHTML();
   else if (view === 'steps') root.innerHTML = stepsHTML();
   else root.innerHTML = appHTML();
@@ -411,19 +435,43 @@ async function loadEve() {
       entur(a.id, b.id, atMin(d, S.tOut - 10).toISOString()),
       entur(a.id, b.id, atMin(d, S.tOut - 45).toISOString()),
       entur(b.id, a.id, atMin(d, S.tHome - 10).toISOString())]);
-    let wx = null; try { wx = await weather(a, +atMin(d, S.tOut)); } catch {}
+    let wx = null;
+    try { wx = await Promise.all([weather(a, +atMin(d, S.tOut)).catch(() => null), weather(b, +atMin(d, S.tHome)).catch(() => null)]); if (!wx[0] && !wx[1]) wx = null; } catch {}
     eve = {loaded: true, main, early, back, wx, at: Date.now()};
   } catch { eve = {loaded: true, err: true}; }
   if (view === 'app' && tab === 'eve') { const el = $('#eve'); if (el) { el.innerHTML = eveHTML(); } }
 }
+function tripState(t) {
+  if (t.legs.some(l => l.cancelled)) return {word: 'Innstilt', cls: 'bad'};
+  if (t.notes.length) return {word: 'Avvik', cls: 'late'};
+  return {word: 'Normalt', cls: 'ok'};
+}
+function tripCard(kind, t, from, to, around) {
+  const out = kind === 'out';
+  const head = `<div class="trip-head"><span class="ic">${out ? ICON.work : ICON.house}</span>
+    <div><span class="small soft">${out ? 'Avreise til jobb' : 'Hjemreise'} · rundt ${fmt(around)}</span><b>${esc(short(from.name))} → ${esc(short(to.name))}</b></div>
+    ${t ? `<span class="pill ${tripState(t).cls}">${tripState(t).word}</span>` : ''}</div>`;
+  if (!t) return `<section class="card trip ${kind}" aria-label="${out ? 'Avreise' : 'Hjemreise'}">${head}<p class="soft" style="padding-bottom:8px">Fant ingen reise rundt ${fmt(around)}.</p></section>`;
+  const first = t.legs[0], m = modeOf(first.mode);
+  return `<section class="card trip ${kind}" aria-label="${out ? 'Avreise' : 'Hjemreise'}">${head}
+    <div class="trip-time"><b class="big">${hm(first.start)}</b><span>${m.name}${first.code ? ' ' + esc(first.code) : ''} · fremme ${hm(t.end)}</span></div>
+    ${t.notes.slice(0, 1).map(n => `<div class="alert" role="status">${ICON.warn}<span><b>${esc(n.title)}</b></span></div>`).join('')}
+    <div class="tl">${timelineHTML(t)}</div></section>`;
+}
+function eveWxHTML() {
+  const w = eve.wx; if (!w) return '';
+  const col = (x, label) => `<div>${x ? ICON[x.icon] : ''}<div style="display:flex;flex-direction:column"><span class="small soft">${label}</span><b>${x ? (x.temp < 0 ? '−' + Math.abs(x.temp) : x.temp) + '°' : '–'}</b><span class="small">${x ? x.text : 'ingen varsel'}</span></div></div>`;
+  return `<section class="card wxcard" aria-label="Været i morgen"><h2>Været i morgen</h2>
+    <div class="cols">${col(w[0], `${esc(short(S.route.from.name))} kl. ${fmt(S.tOut)}`)}${col(w[1], `${esc(short(S.route.to.name))} kl. ${fmt(S.tHome)}`)}</div></section>`;
+}
 function eveHTML() {
   const d = tomorrow(), name = d.toLocaleDateString('nb-NO', {weekday: 'long'}), commuting = S.vary ? dayIdx(d) < 5 : S.days[dayIdx(d)];
   const head = `<div style="display:flex;flex-direction:column;gap:4px"><span class="small soft">Kveldssjekk${eve.at ? ' · oppdatert ' + hm(eve.at) : ''}</span><h1>I morgen, ${name}</h1></div>`;
-  if (!commuting) return head + '<div class="verdict" style="background:#F0F0F0;color:#404040"><b style="font-size:14px">Ingen pendling i morgen</b><span style="font-size:15px">I morgen er ikke en av dagene du har valgt. Du kan endre dagene under Rute.</span></div>';
+  if (!commuting) return head + '<div class="verdict" style="background:#F0F0F0;color:#404040"><b style="font-size:14px">Ingen pendling i morgen</b><span style="font-size:15px">I morgen er ikke en av dagene du har valgt. Du kan endre dagene under Rute.</span></div>' + eveWxHTML();
   if (eve.loading) return head + '<p class="state">Sjekker morgendagen …</p>';
   if (eve.err) return head + '<div class="card state"><b style="color:#171717">Fikk ikke sjekket morgendagen</b><br>Prøv igjen om litt.</div><button class="quiet" data-act="eve-reload">Prøv igjen</button>';
-  const t = eve.main?.[0];
-  if (!t) return head + '<p class="state">Fant ingen reiser i morgen tidlig.</p>';
+  const t = eve.main?.[0], back = eve.back?.[0];
+  if (!t) return head + '<p class="state">Fant ingen reiser i morgen tidlig.</p>' + eveWxHTML();
   const notes = []; [...eve.main.slice(0, 3), ...(eve.back || []).slice(0, 2)].forEach(x => x.notes.forEach(n => { if (!notes.some(y => y.title === n.title)) notes.push(n); }));
   const bad = notes.length > 0 || eve.main.slice(0, 2).some(x => status(x).cls === 'bad');
   const first = t.legs[0], m = modeOf(first.mode).name;
@@ -431,19 +479,15 @@ function eveHTML() {
   const plan = S.plans[today(d)] || '';
   const card = bad
     ? `<div class="verdict" style="background:#FEF3C7;color:#78350F"><b style="font-size:14px">Vurder hjemmekontor</b><span style="font-size:22px;line-height:1.25;font-weight:700">${esc(notes[0]?.title || 'Innstilte avganger i morgen tidlig')}</span>${notes[0]?.text && notes[0].text !== notes[0].title ? `<span style="font-size:15px">${esc(notes[0].text.slice(0, 240))}</span>` : ''}</div>`
-    : `<div class="verdict" style="background:#DCFCE7;color:#14532D"><b style="font-size:14px">Alt ser normalt ut</b><span style="font-size:22px;line-height:1.25;font-weight:700">Ta ${m.toLowerCase()} ${hm(first.start)} som vanlig</span><span style="font-size:15px">Ingen meldte avvik på ruten din.</span></div>`;
-  const backNotes = (eve.back || []).slice(0, 2).flatMap(x => x.notes);
-  const info = `<div class="card info">
-    <div><span>Reisen rundt ${fmt(S.tOut)}</span><b>${m} ${esc(first.code)} kl. ${hm(first.start)} · fremme ${hm(t.end)}</b></div>
-    ${eve.wx ? `<div><span>Vær om morgenen</span><b>${wxText(eve.wx)}</b></div>` : ''}
-    <div><span>Hjemreisen rundt ${fmt(S.tHome)}</span><b>${backNotes.length ? esc(backNotes[0].title) : 'Ingen meldte avvik'}</b></div></div>`;
+    : `<div class="verdict" style="background:#DCFCE7;color:#14532D"><b style="font-size:14px">Alt ser normalt ut</b><span style="font-size:20px;line-height:1.25;font-weight:700">Ingen meldte avvik på ruten din</span></div>`;
   const choices = bad ? `<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-direction:column;gap:4px"><h2>Hva gjør du i morgen?</h2>
       <p class="soft" style="font-size:14px">Velger du ingenting, vises reisen som vanlig i morgen.</p></div>
       <div class="choices">
         <button data-act="plan" data-p="home" aria-pressed="${plan === 'home'}">${plan === 'home' ? 'Hjemmekontor ✓' : 'Jobber hjemme'}<small>${plan === 'home' ? 'Morgenreisen er markert som hjemmekontor' : 'Slipper omveien i morgen'}</small></button>
         ${early ? `<button data-act="plan" data-p="early" aria-pressed="${plan === 'early'}">${plan === 'early' ? 'Reiser tidlig ✓' : 'Reiser tidlig'}<small>${modeOf(early.legs[0].mode).name} ${hm(early.start)}, fremme ${hm(early.end)}</small></button>` : ''}
       </div></div>` : '';
-  return head + card + info + choices;
+  const trips = `<div class="trips">${tripCard('out', t, S.route.from, S.route.to, S.tOut)}${tripCard('home', back, S.route.to, S.route.from, S.tHome)}</div>`;
+  return `<div class="eve">${head}${card}${choices}${trips}${eveWxHTML()}</div>`;
 }
 
 function notifHTML() {
