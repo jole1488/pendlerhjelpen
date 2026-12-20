@@ -136,6 +136,12 @@ input[type=search]{height:52px;width:100%;border-radius:14px;border:1px solid #D
 .about .src b{font-size:15px}.about .src a{color:var(--btnInk)}
 .about .src .t{color:#15803D;font-weight:600}.about .src .t.old{color:#B45309}
 .about p.tip{padding:12px 0 14px;border-top:1px solid var(--line);font-size:14px}
+.pushbox{padding:16px;display:flex;flex-direction:column;gap:12px}
+.pushbox .st{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.pushbox .st i{width:12px;height:12px;border-radius:50%;flex:none;background:#A3A3A3}
+.pushbox .st i.on{background:#16A34A}.pushbox .st i.bad{background:#DC2626}
+.pushbox ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.pushbox .msg{font-size:14px;font-weight:600}.pushbox .msg.err{color:#B91C1C}.pushbox .msg.ok{color:#15803D}
 footer{text-align:center;font-size:12px;color:#737373;padding:4px 0 8px}
 footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -192,7 +198,7 @@ const modeOf = m => MODE[m] || {name: 'Reise', the: 'Avgangen', chip: '#F0F0F0',
 const DEFAULTS = {route: null, tOut: 450, tHome: 960, days: [true, true, true, true, false, false, false], vary: false,
   notif: {morning: true, home: true, eve: true, only: false}, wantNotif: false, lead: 10, recent: [], plans: {}};
 let S = (() => { try { return {...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY))}; } catch { return {...DEFAULTS}; } })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} syncPush(); };
 
 // Midlertidig tilstand (lagres ikke)
 let view = S.route ? 'app' : 'welcome';
@@ -274,6 +280,7 @@ function render() {
   else root.innerHTML = appHTML();
   bind();
   if (view === 'app' && tab === 'now') loadNow();
+  if (view === 'app' && tab === 'notif' && !push.busy) checkPush();
   if (view === 'app' && tab === 'eve' && (!eve.loaded || (eve.at && Date.now() - eve.at > EVE_MAX_AGE))) loadEve(true);
 }
 
@@ -340,7 +347,7 @@ function stepsHTML() {
         <div class="notif"><i></i><div style="display:flex;flex-direction:column;gap:2px"><b>Bussen går om 10 min</b><span style="color:#404040">Så toget fra Oslo S. I rute.</span></div></div>
         <div class="notif"><i></i><div style="display:flex;flex-direction:column;gap:2px"><b>Toget er innstilt</b><span style="color:#404040">Ta neste avgang i stedet. Du rekker den med samme buss.</span></div></div>
       </div>
-      <p class="notice">Varsler er ikke slått på i denne versjonen av appen ennå. Svarer du ja, er innstillingene klare når de kommer.</p>`;
+      ${installed() ? '' : '<p class="notice">Varsler virker når appen er lagt på Hjem-skjermen. Svarer du ja, kan du slå dem på under Varsler når du har lagt den der.</p>'}`;
     foot = `<button class="primary" data-act="finish" data-n="1">Ja, jeg vil ha varsler</button><button class="text" data-act="finish" data-n="0">Ikke nå</button>`;
   }
   return `<section class="screen">${head}${body}<div style="flex:1"></div><div class="foot">${foot}</div></section>`;
@@ -526,11 +533,82 @@ function eveHTML() {
   return `<div class="eve">${head}${card}${choices}${trips}${eveWxHTML()}${foot}</div>`;
 }
 
+// ---------- Push-varsler ----------
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let push = {state: 'checking', busy: false, msg: '', err: false};
+const settingsPayload = () => ({route: S.route, tOut: S.tOut, tHome: S.tHome, days: S.days, vary: S.vary, notif: S.notif, lead: S.lead, plans: S.plans});
+const b64u = str => { const s = atob((str + '='.repeat((4 - str.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function api(action, body) {
+  const r = await fetch('/api/push/' + action, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Fikk ikke kontakt med varseltjenesten.');
+  return j;
+}
+const currentSub = async () => pushOK() ? (await (await navigator.serviceWorker.ready).pushManager.getSubscription()) : null;
+async function checkPush() {
+  if (!installed()) push.state = 'install';
+  else if (!pushOK()) push.state = 'unsupported';
+  else if (Notification.permission === 'denied') push.state = 'blocked';
+  else push.state = (await currentSub().catch(() => null)) && S.pushOn ? 'on' : 'off';
+  showPush();
+}
+function showPush() { const el = $('#pushbox'); if (el) el.innerHTML = pushBoxHTML(); }
+function pushBoxHTML() {
+  const msg = push.msg ? `<p class="msg ${push.err ? 'err' : 'ok'}" role="status">${esc(push.msg)}</p>` : '';
+  const st = (cls, t) => `<div class="st"><i class="${cls}"></i>${t}</div>`;
+  if (push.state === 'checking') return st('', 'Sjekker varsler …');
+  if (push.state === 'install') return `${st('', 'Legg appen på Hjem-skjermen først')}
+    <p class="soft" style="font-size:15px">Varsler virker bare når Pendlerhjelpen er lagt på Hjem-skjermen og åpnes derfra.</p>
+    ${isIOS() ? `<ol><li>Trykk på Del-knappen <b>⬆︎</b> nederst i Safari.</li><li>Velg <b>«Legg til på Hjem-skjerm»</b>.</li><li>Åpne Pendlerhjelpen fra det nye ikonet og kom tilbake hit.</li></ol>`
+      : `<ol><li>Trykk på menyen <b>⋮</b> øverst i nettleseren.</li><li>Velg <b>«Installer app»</b> eller <b>«Legg til på startskjermen»</b>.</li><li>Åpne Pendlerhjelpen fra det nye ikonet og kom tilbake hit.</li></ol>`}`;
+  if (push.state === 'unsupported') return `${st('bad', 'Telefonen støtter ikke varsler fra nettapper')}<p class="soft" style="font-size:15px">På iPhone trengs iOS 16.4 eller nyere. Oppdater telefonen og prøv igjen.</p>`;
+  if (push.state === 'blocked') return `${st('bad', 'Varsler er blokkert')}<p class="soft" style="font-size:15px">Du har sagt nei til varsler tidligere. Slå dem på i telefonens innstillinger under Varslinger › Pendlerhjelpen, og åpne appen på nytt.</p>`;
+  if (push.state === 'on') return `${st('on', 'Varsler er på')}<p class="soft" style="font-size:15px">Du får varsel før avgang på dagene du pendler, og et ekstra hvis noe endrer seg.</p>${msg}
+    <button class="quiet" data-act="push-test" ${push.busy ? 'disabled' : ''}>${push.busy ? 'Sender …' : 'Send et testvarsel'}</button>
+    <button class="text" data-act="push-off" style="height:40px">Slå av varsler</button>`;
+  return `${st('', 'Varsler er av')}<p class="soft" style="font-size:15px">Få beskjed når bussen eller toget snart går, og hvis noe blir forsinket eller innstilt.</p>${msg}
+    <button class="primary" data-act="push-on" ${push.busy ? 'disabled' : ''}>${push.busy ? 'Slår på …' : 'Slå på varsler'}</button>`;
+}
+async function enablePush() {
+  push.busy = true; push.msg = ''; showPush();
+  try {
+    if (await Notification.requestPermission() !== 'granted') { push.state = Notification.permission === 'denied' ? 'blocked' : 'off'; throw new Error('Du må tillate varsler for å få dem.'); }
+    const {key} = await api('key');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(key)});
+    if (!Object.values(S.notif).some(Boolean) || (S.notif.only && !S.notif.morning && !S.notif.home)) S.notif = {morning: true, home: true, eve: true, only: false};
+    await api('subscribe', {subscription: sub.toJSON(), settings: settingsPayload()});
+    S.pushOn = true; S.wantNotif = true; save();
+    push = {state: 'on', busy: false, msg: 'Varsler er slått på. Trykk «Send et testvarsel» for å prøve.', err: false};
+    if (tab === 'notif') render();
+  } catch (e) { push.busy = false; push.msg = e.message; push.err = true; }
+  showPush();
+}
+async function disablePush() {
+  push.busy = true; showPush();
+  try { const sub = await currentSub(); if (sub) { await api('unsubscribe', {subscription: sub.toJSON()}).catch(() => {}); await sub.unsubscribe(); } } catch {}
+  S.pushOn = false; save(); push = {state: 'off', busy: false, msg: 'Varsler er slått av.', err: false}; showPush();
+}
+async function testPush() {
+  push.busy = true; push.msg = ''; showPush();
+  try { const sub = await currentSub(); if (!sub) throw new Error('Fant ikke varselabonnementet. Slå varsler av og på igjen.'); await api('test', {subscription: sub.toJSON()}); push.msg = 'Testvarselet er sendt. Det kommer om noen sekunder.'; push.err = false; }
+  catch (e) { push.msg = e.message; push.err = true; }
+  push.busy = false; showPush();
+}
+let syncT = null;
+function syncPush() {
+  if (!S.pushOn || !S.route) return;
+  clearTimeout(syncT);
+  syncT = setTimeout(async () => { try { const sub = await currentSub(); if (sub) await api('subscribe', {subscription: sub.toJSON(), settings: settingsPayload()}); } catch {} }, 800);
+}
+
 function notifHTML() {
   const rows = [['morning', 'Morgen', 'Før bussen eller toget til jobb går'], ['home', 'Ettermiddag', 'Før toget eller bussen hjem går'], ['eve', 'Kveldssjekk kl. 21', 'Bare hvis noe er unormalt i morgen'], ['only', 'Bare ved avvik', 'Ingen varsel når alt går som normalt']];
   const days = S.vary ? 'mandag–fredag, unntatt dager du melder hjemmekontor kvelden før' : DAYS.filter((_, i) => S.days[i]).join(', ').toLowerCase();
   return `<h1>Varsler</h1>
-    <p class="notice">Push-varsler er ikke slått på i denne versjonen ennå. Valgene dine lagres og brukes når varslingen er klar.</p>
+    <div class="card pushbox" id="pushbox">${pushBoxHTML()}</div>
     <div class="card settings">${rows.map(([k, t, h]) => `<label><div><b>${t}</b><span class="small soft">${h}</span></div><input type="checkbox" data-act="nset" data-k="${k}" ${S.notif[k] ? 'checked' : ''}></label>`).join('')}</div>
     <div class="card row" style="padding:12px 14px"><div style="flex:1;display:flex;flex-direction:column"><span class="small soft">Varsle før avgang</span><b style="font-size:20px">${S.lead} min</b></div>
       <button class="sq" data-act="lead" data-d="-5" aria-label="Færre minutter">−</button><button class="sq" data-act="lead" data-d="5" aria-label="Flere minutter">+</button></div>
@@ -578,6 +656,7 @@ document.addEventListener('click', e => {
     Object.assign(S, {route: {from: draft.from, to: draft.to}, tOut: draft.tOut, tHome: draft.tHome, days: draft.days, vary: draft.vary, wantNotif: el.dataset.n === '1'});
     if (el.dataset.n !== '1') S.notif = {morning: false, home: false, eve: false, only: false};
     save(); view = 'app'; tab = 'now'; flip = null; now = {trips: null}; eve = {loaded: false}; render();
+    if (el.dataset.n === '1' && installed() && pushOK()) enablePush();
   }
   else if (a === 'tab') { tab = el.dataset.t; if (tab === 'now') now = {...now}; render(); window.scrollTo(0, 0); }
   else if (a === 'flip') { flip = flip === half() ? null : half(); now = {trips: null}; render(); }
@@ -585,6 +664,9 @@ document.addEventListener('click', e => {
   else if (a === 'eve-reload') { eve = {loaded: false}; render(); }
   else if (a === 'eve-refresh') loadEve(true);
   else if (a === 'plan') { const k = today(tomorrow()); S.plans[k] = S.plans[k] === el.dataset.p ? '' : el.dataset.p; save(); $('#eve').innerHTML = eveHTML(); }
+  else if (a === 'push-on') enablePush();
+  else if (a === 'push-off') disablePush();
+  else if (a === 'push-test') testPush();
   else if (a === 'lead') { S.lead = Math.min(30, Math.max(0, S.lead + +el.dataset.d)); save(); render(); }
   else if (a === 'edit') startSetup(false);
   else if (a === 'restart') { S.route = null; save(); view = 'welcome'; render(); }

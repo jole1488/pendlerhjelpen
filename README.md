@@ -38,3 +38,13 @@ Appen oppgir navnet `jo-pendlerhjelpen` til Entur (`const CLIENT` i `index.html`
 ## Kilder
 
 Sanntid og avvik fra Entur (NLOD). Værdata fra Meteorologisk institutt (CC BY 4.0).
+
+## Varsler
+
+Push-varsler sendes av Netlify-funksjoner i `netlify/functions`:
+
+- `push-api.mjs` (`/api/push/key`, `subscribe`, `unsubscribe`, `test`) tar imot og lagrer abonnementer i Netlify Blobs.
+- `push-cron.mjs` kjører hvert minutt, sjekker Entur rundt reisetidene og sender varsler. Planlagte funksjoner kjører bare på den publiserte siden, ikke i forhåndsvisninger.
+- Logikken for hva som sendes ligger i `netlify/lib/core.mjs`.
+
+Krever miljøvariablene `VAPID_PUBLIC_KEY` og `VAPID_PRIVATE_KEY` i Netlify. Varsler virker bare når appen er lagt på Hjem-skjermen.
