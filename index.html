@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pendlerhjelpen</title>
+<meta name="description" content="Pendlerhjelpen følger hele reisen din, buss og tog, med sanntid, avvik og vær.">
+<meta name="theme-color" content="#FAFAFA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pendlerhjelpen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAFAFA;--card:#FFF;--ink:#171717;--soft:#5C5C5C;--line:#E5E5E5;--blue:#2563EB;--btn:#C9DDF0;--btnInk:#163A5F;--btnSoft:#EEF4FA;--btnLine:#D6E4F2;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Public Sans',system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1{margin:0;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.5px}
+h2{margin:0;font-size:17px;font-weight:700}
+p{margin:0}
+.soft{color:var(--soft)}.small{font-size:13px}
+.wrap{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;gap:20px;padding:calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 28px)}
+.primary{height:54px;border:0;border-radius:14px;background:var(--btn);color:var(--btnInk);font-size:17px;font-weight:700;width:100%}
+.primary:disabled{background:#EEF1F4;color:#6B7785;cursor:default}
+.quiet{height:48px;border:1px solid var(--btnLine);border-radius:14px;background:var(--btnSoft);color:var(--btnInk);font-weight:700;width:100%}
+.text{height:48px;border:0;background:none;color:var(--btnInk);font-weight:600;width:100%}
+.sq{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--btnLine);background:var(--btnSoft);color:var(--btnInk);font-size:22px;display:flex;align-items:center;justify-content:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.badge{width:28px;height:28px;flex:none;border-radius:8px;background:#DBEAFE;color:#1E40AF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.dots{display:flex;gap:6px;flex:1}.dots span{height:5px;flex:1;border-radius:3px;background:#D4D4D4}.dots span.on{background:var(--ink)}
+.picked{display:flex;align-items:center;gap:12px;background:var(--btn);color:var(--btnInk);border:1px solid #9DBEDD;border-radius:14px;padding:12px 16px}
+.picked i{width:32px;height:32px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+input[type=search]{height:52px;width:100%;border-radius:14px;border:1px solid #D4D4D4;background:#fff;padding:0 16px;font-size:16px}
+.list{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list button{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left}
+.list button:last-child{border-bottom:0}
+.list button[aria-pressed=true]{background:#EFF6FF}
+.list b{flex:1;font-weight:600}
+.label{font-size:13px;font-weight:600;color:var(--soft)}
+.days{display:flex;gap:6px}
+.days button{flex:1;height:44px;border-radius:10px;font-size:13px;font-weight:700;background:#fff;color:var(--soft);border:1px solid var(--btnLine)}
+.days button[aria-pressed=true]{background:var(--btn);color:var(--btnInk);border-color:#9DBEDD}
+.row{display:flex;align-items:center;gap:12px}
+.check{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--btnInk)}
+.notif{background:rgba(255,255,255,.94);border-radius:16px;padding:12px 14px;display:flex;gap:12px;font-size:14px}
+.notif i{width:34px;height:34px;flex:none;border-radius:9px;background:var(--blue)}
+.app{flex:1;display:flex;flex-direction:column}
+.content{flex:1;padding:calc(env(safe-area-inset-top) + 24px) 20px 20px;display:flex;flex-direction:column;gap:12px}
+.tabs{position:sticky;bottom:0;display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 8px calc(env(safe-area-inset-bottom) + 10px)}
+.tabs button{flex:1;min-height:52px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--soft)}
+.tabs button::before{content:"";width:28px;height:4px;border-radius:2px;background:transparent}
+.tabs button[aria-current=page]{font-weight:700;color:var(--ink)}
+.tabs button[aria-current=page]::before{background:var(--blue)}
+.hero{border-radius:22px;padding:18px 20px;display:flex;align-items:center;gap:16px;color:#fff}
+.hero .big{font-size:48px;line-height:1.05;font-weight:700;letter-spacing:-1px}
+.hero .sub{font-size:14px;color:rgba(255,255,255,.8)}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.ok{background:#DCFCE7;color:#15803D}.late{background:#FEF3C7;color:#B45309}.bad{background:#FEE2E2;color:#B91C1C}.grey{background:#F0F0F0;color:#525252}
+.wx{display:flex;padding:10px 0}
+.wx>div{flex:1;display:flex;align-items:center;gap:10px;padding:0 14px}
+.wx>div:first-child{border-right:1px solid var(--line)}
+.wx b{font-size:15px}
+.tl{padding:14px 16px;display:flex;flex-direction:column}
+.stop{display:flex;gap:12px;min-height:40px}
+.stop .rail{display:flex;flex-direction:column;align-items:center;width:14px;flex:none}
+.stop .dot{width:14px;height:14px;border-radius:50%;flex:none;border:3px solid var(--ink);background:#fff}
+.stop .line{flex:1;width:3px;border-radius:2px}
+.stop .body{flex:1;display:flex;flex-direction:column;padding-bottom:8px}
+.stop .top{display:flex;gap:8px;align-items:center;font-size:15px}
+.stop .top b{width:44px;flex:none}
+.stop .top span{flex:1}
+.stop .top span.chip{flex:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.note{font-size:13px;padding-left:52px}
+.alert{display:flex;gap:10px;align-items:flex-start;background:#FEF3C7;color:#78350F;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4}
+.alert svg{flex:none;margin-top:2px}
+.later .r{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line);font-size:15px}
+.later .r b{width:48px;flex:none}
+.later .r span:nth-child(2){flex:1;color:var(--soft)}
+.state{padding:28px 8px;text-align:center;color:var(--soft)}
+.stamp{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--soft)}
+.stamp span{flex:1}
+.stamp button{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--btnLine);background:var(--btnSoft);color:var(--btnInk);font-weight:600;font-size:14px}
+.verdict{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:20px}
+.info{padding:4px 16px}.info>div{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-bottom:1px solid var(--line)}.info>div:last-child{border-bottom:0}
+.info span{font-size:13px;color:var(--soft)}.info b{font-size:15px;font-weight:600}
+.choices{display:flex;gap:8px}
+.choices button{flex:1;min-height:50px;padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border-radius:14px;font-weight:700;font-size:15px;background:var(--btnSoft);color:var(--btnInk);border:1px solid var(--btnLine)}
+.choices button[aria-pressed=true]{background:var(--btn);border-color:#9DBEDD}
+.choices small{font-size:13px;font-weight:500;color:#4A5E72;line-height:1.35}
+.settings{padding:0 16px}.settings label{display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid var(--line)}.settings label:last-child{border-bottom:0}
+.settings label div{flex:1;display:flex;flex-direction:column}.settings b{font-weight:600}
+.settings input{width:22px;height:22px;accent-color:var(--btnInk)}
+.notice{background:var(--btnSoft);border:1px solid var(--btnLine);color:var(--btnInk);border-radius:14px;padding:12px 14px;font-size:14px}
+.kv{padding:0 16px}.kv>div{display:flex;align-items:center;min-height:56px;border-bottom:1px solid var(--line);gap:12px}.kv>div:last-child{border-bottom:0}
+.kv span{width:110px;flex:none;font-size:14px;color:var(--soft)}.kv b{font-weight:600}
+footer{text-align:center;font-size:12px;color:#737373;padding:4px 0 8px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+
+<script>
+{
+// ---------- Innstillinger ----------
+const CLIENT = 'jo-pendlerhjelpen';   // Navnet appen oppgir til Entur (ET-Client-Name)
+const JP = 'https://api.entur.io/journey-planner/v3/graphql';
+const GEO = 'https://api.entur.io/geocoder/v1/autocomplete';
+const MET = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
+const KEY = 'pendlerhjelpen.v1';
+const MIN = 60000;
+const DAYS = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
+const QUERY = `query($from:String!,$to:String!,$dt:DateTime){trip(from:{place:$from},to:{place:$to},numTripPatterns:6,dateTime:$dt){tripPatterns{expectedStartTime expectedEndTime legs{mode aimedStartTime expectedStartTime aimedEndTime expectedEndTime realtime line{publicCode} fromPlace{name quay{publicCode}} toPlace{name quay{publicCode}} fromEstimatedCall{cancellation} situations{summary{value language} description{value language}}}}}}`;
+
+// ---------- Hjelpere ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm = ms => new Date(ms).toLocaleTimeString('nb-NO', {hour: '2-digit', minute: '2-digit'});
+const fmt = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const short = n => String(n || '').replace(/ stasjon$/i, '');
+const today = (d = new Date()) => d.toLocaleDateString('sv-SE');
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const dayIdx = d => (d.getDay() + 6) % 7;
+const ICON = {
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+  swap: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>',
+  warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/></svg>',
+  snow: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20"/><path d="M3.3 7l17.4 10"/><path d="M3.3 17L20.7 7"/><path d="m9 4 3 2 3-2"/><path d="m9 20 3-2 3 2"/></svg>',
+  rain: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 8 3.5 3.5 0 0 0 7 15z"/><path d="m8 18-1 3"/><path d="m12 18-1 3"/><path d="m16 18-1 3"/></svg>',
+  cloud: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5C5C5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 11 3.5 3.5 0 0 0 7 18z"/></svg>',
+  sun: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+};
+const MODE = {
+  bus: {name: 'Buss', the: 'Bussen', chip: '#FEE2E2', line: '#DC2626'},
+  coach: {name: 'Buss', the: 'Bussen', chip: '#FEE2E2', line: '#DC2626'},
+  rail: {name: 'Tog', the: 'Toget', chip: '#DBEAFE', line: '#2563EB'},
+  metro: {name: 'T-bane', the: 'T-banen', chip: '#FFEDD5', line: '#EA580C'},
+  tram: {name: 'Trikk', the: 'Trikken', chip: '#EDE9FE', line: '#7C3AED'},
+  water: {name: 'Båt', the: 'Båten', chip: '#CFFAFE', line: '#0E7490'}
+};
+const modeOf = m => MODE[m] || {name: 'Reise', the: 'Avgangen', chip: '#F0F0F0', line: '#525252'};
+
+// ---------- Lagring ----------
+const DEFAULTS = {route: null, tOut: 450, tHome: 960, days: [true, true, true, true, false, false, false], vary: false,
+  notif: {morning: true, home: true, eve: true, only: false}, wantNotif: false, lead: 10, recent: [], plans: {}};
+let S = (() => { try { return {...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY))}; } catch { return {...DEFAULTS}; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+// Midlertidig tilstand (lagres ikke)
+let view = S.route ? 'app' : 'welcome';
+let step = 1, tab = 'now', draft = null, flip = null, timer = null;
+let now = {trips: null, err: false, at: 0, wx: null}, eve = {loaded: false};
+
+// ---------- Data ----------
+async function entur(from, to, dt) {
+  const r = await fetch(JP, {method: 'POST', headers: {'Content-Type': 'application/json', 'ET-Client-Name': CLIENT},
+    body: JSON.stringify({query: QUERY, variables: {from, to, dt: dt || null}})});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json(), list = j?.data?.trip?.tripPatterns;
+  if (!Array.isArray(list)) throw new Error('Uventet svar fra Entur');
+  return list.map(parseTrip).filter(t => t.legs.length).sort((a, b) => a.start - b.start);
+}
+const pickText = arr => (arr || []).find(v => /^n/.test(v.language || ''))?.value ?? arr?.[0]?.value ?? '';
+function parseTrip(p) {
+  const legs = (p.legs || []).filter(l => l.mode !== 'foot').map(l => ({
+    mode: l.mode, code: l.line?.publicCode || '', from: l.fromPlace?.name || '', to: l.toPlace?.name || '',
+    fromQuay: l.fromPlace?.quay?.publicCode || '', toQuay: l.toPlace?.quay?.publicCode || '',
+    aimed: +new Date(l.aimedStartTime), start: +new Date(l.expectedStartTime), end: +new Date(l.expectedEndTime),
+    cancelled: !!l.fromEstimatedCall?.cancellation, rt: !!l.realtime,
+    notes: (l.situations || []).map(s => ({title: pickText(s.summary), text: pickText(s.description)})).filter(n => n.title)
+  }));
+  const notes = []; legs.flatMap(l => l.notes).forEach(n => { if (!notes.some(x => x.title === n.title)) notes.push(n); });
+  return {go: +new Date(p.expectedStartTime), start: legs[0]?.start, end: +new Date(p.expectedEndTime), legs, notes};
+}
+function status(t) {
+  if (t.legs.some(l => l.cancelled)) return {word: 'Innstilt', cls: 'bad', hero: '#991B1B'};
+  const late = Math.max(0, ...t.legs.map(l => Math.round((l.start - l.aimed) / MIN)));
+  if (late >= 2) return {word: '+' + late + ' min', cls: 'late', hero: '#92400E'};
+  return t.legs.some(l => l.rt) ? {word: 'I rute', cls: 'ok', hero: '#166534'} : {word: 'Rutetid', cls: 'grey', hero: '#404040'};
+}
+const chain = t => t.legs.map(l => l.code || modeOf(l.mode).name).join(' › ');
+
+async function weather(place, at) {
+  if (!place?.lat) return null;
+  const r = await fetch(`${MET}?lat=${place.lat.toFixed(3)}&lon=${place.lon.toFixed(3)}`);
+  if (!r.ok) throw new Error('MET ' + r.status);
+  const ts = (await r.json())?.properties?.timeseries || [];
+  let best = null, gap = Infinity;
+  for (const x of ts) { const d = Math.abs(+new Date(x.time) - at); if (d < gap) { gap = d; best = x; } }
+  if (!best || gap > 3 * 3600000) return null;
+  const temp = Math.round(best.data.instant.details.air_temperature);
+  const sym = (best.data.next_1_hours || best.data.next_6_hours)?.summary?.symbol_code || '';
+  return {temp, ...describe(sym)};
+}
+function describe(sym) {
+  const s = sym.replace(/_(day|night|polartwilight)$/, '');
+  if (/snow/.test(s)) return {text: 'snø', icon: 'snow'};
+  if (/sleet/.test(s)) return {text: 'sludd', icon: 'snow'};
+  if (/rain/.test(s)) return {text: /light/.test(s) ? 'lett regn' : 'regn', icon: 'rain'};
+  if (/fog/.test(s)) return {text: 'tåke', icon: 'cloud'};
+  if (/clearsky/.test(s)) return {text: 'klart', icon: 'sun'};
+  if (/fair/.test(s)) return {text: 'lettskyet', icon: 'sun'};
+  if (/partlycloudy/.test(s)) return {text: 'delvis skyet', icon: 'cloud'};
+  return {text: 'overskyet', icon: 'cloud'};
+}
+const wxText = w => w ? `${w.temp < 0 ? '−' + Math.abs(w.temp) : w.temp}° · ${w.text}` : '';
+
+// ---------- Retning ----------
+const half = () => today() + (nowMin() < (S.tOut + S.tHome) / 2 ? 'am' : 'pm');
+function dir() {
+  const base = nowMin() < (S.tOut + S.tHome) / 2 ? 'out' : 'home';
+  return flip === half() ? (base === 'out' ? 'home' : 'out') : base;
+}
+const ends = (d = dir()) => d === 'out' ? [S.route.from, S.route.to] : [S.route.to, S.route.from];
+
+// ---------- Visning ----------
+function render() {
+  clearTimeout(timer);
+  const root = $('#root');
+  if (view === 'welcome') root.innerHTML = welcomeHTML();
+  else if (view === 'steps') root.innerHTML = stepsHTML();
+  else root.innerHTML = appHTML();
+  bind();
+  if (view === 'app' && tab === 'now') loadNow();
+  if (view === 'app' && tab === 'eve' && !eve.loaded) loadEve();
+}
+
+function welcomeHTML() {
+  return `<section class="screen" style="gap:28px">
+  <svg width="100%" height="190" viewBox="0 0 334 200" role="img" aria-label="En reiserute med buss og tog">
+    <path d="M30 150 C 110 150, 110 60, 190 60 S 280 60, 304 40" fill="none" stroke="#171717" stroke-width="6" stroke-linecap="round"/>
+    <path d="M30 150 C 110 150, 110 60, 190 60" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="30" cy="150" r="14" fill="#E5E5E5" stroke="#171717" stroke-width="4"/>
+    <circle cx="190" cy="60" r="11" fill="#FFFFFF" stroke="#171717" stroke-width="4"/>
+    <circle cx="304" cy="40" r="14" fill="#171717"/>
+    <rect x="40" y="176" width="56" height="20" rx="6" fill="#171717"/><text x="68" y="191" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF" font-family="Public Sans, sans-serif">Buss</text>
+    <rect x="214" y="72" width="52" height="20" rx="6" fill="#171717"/><text x="240" y="87" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF" font-family="Public Sans, sans-serif">Tog</text>
+  </svg>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <h1 style="font-size:32px;color:#1E40AF">Pendlerhjelpen</h1>
+    <p class="soft" style="font-size:17px">Pendlerhjelpen følger hele reisen din, buss og tog, og sier fra bare når du må gjøre noe.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.4">
+    <div class="row" style="align-items:flex-start"><span class="badge">1</span><span><b>Forsinket buss, tapt tog?</b> Se om overgangen holder før du går.</span></div>
+    <div class="row" style="align-items:flex-start"><span class="badge">2</span><span><b>Innstilt i siste liten?</b> Få beskjed med en gang, og neste reise som virker.</span></div>
+    <div class="row" style="align-items:flex-start"><span class="badge">3</span><span><b>Sporarbeid i morgen?</b> Få vite det kvelden før, og jobb hjemme.</span></div>
+  </div>
+  <div style="flex:1"></div>
+  <button class="primary" data-act="start">Kom i gang</button>
+  <footer>Sanntid fra <a href="https://entur.no">Entur</a> · vær fra <a href="https://www.met.no">Meteorologisk institutt</a></footer>
+</section>`;
+}
+
+function stepsHTML() {
+  const head = `<div class="row"><button class="sq" style="border:0;background:none;margin-left:-10px" data-act="back" aria-label="Tilbake">${ICON.back}</button>
+    <div class="dots">${[1, 2, 3, 4].map(i => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>
+    <span class="small soft">Steg ${step} av 4</span></div>`;
+  let body = '', foot = '';
+  if (step === 1 || step === 2) {
+    const f = step === 1 ? 'from' : 'to', p = draft[f];
+    body = `<div style="display:flex;flex-direction:column;gap:8px"><h1>${step === 1 ? 'Hvor starter du?' : 'Hvor skal du?'}</h1>
+      <p class="soft">${step === 1 ? 'Stoppet eller stasjonen nærmest hjemmet ditt.' : 'Stoppet eller stasjonen nærmest jobben.'}</p></div>
+      ${p ? `<div class="picked" role="status"><i>${ICON.check}</i><div style="display:flex;flex-direction:column"><span class="small" style="color:#2F5579">${step === 1 ? 'Du starter fra' : 'Du skal til'}</span><b style="font-size:18px">${esc(p.name)}</b></div></div>` : ''}
+      <label for="q" class="label">Søk etter stopp</label>
+      <input id="q" type="search" placeholder="Stopp, stasjon eller adresse" autocomplete="off" enterkeyhint="search" style="margin-top:-12px">
+      <div id="results">${recentHTML(f)}</div>`;
+    const ok = p && (step === 1 || p.id !== draft.from?.id);
+    foot = `<button class="primary" data-act="next" ${ok ? '' : 'disabled'}>Neste</button>${step === 2 && p && p.id === draft.from?.id ? '<p class="small soft" style="text-align:center">Velg et annet stopp enn der du starter.</p>' : ''}`;
+  } else if (step === 3) {
+    body = `<div style="display:flex;flex-direction:column;gap:8px"><h1>Når reiser du vanligvis?</h1>
+      <p class="soft">Appen viser riktig retning til riktig tid og vet når den skal varsle.</p></div>
+      ${[['tOut', 'Til jobb', 300, 660], ['tHome', 'Hjem', 720, 1260]].map(([k, l]) => `<div class="card row" style="padding:12px 14px">
+        <div style="flex:1;display:flex;flex-direction:column"><span class="small soft">${l}</span><b style="font-size:24px">ca. ${fmt(draft[k])}</b></div>
+        <button class="sq" data-act="time" data-k="${k}" data-d="-15" aria-label="${l}: 15 minutter tidligere">−</button>
+        <button class="sq" data-act="time" data-k="${k}" data-d="15" aria-label="${l}: 15 minutter senere">+</button></div>`).join('')}
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <b style="font-size:15px">Dager du pendler</b>
+        <p class="soft" style="font-size:14px">${draft.vary ? 'Du får varsel mandag–fredag. Blir du hjemme, trykker du «Jobber hjemme» i kveldssjekken, så slipper du morgenvarselet.' : 'Du får bare varsler på dagene du velger, ikke i helgen eller på fridager. Du kan endre dem senere.'}</p>
+        <div class="days">${DAYS.map((d, i) => `<button data-act="day" data-i="${i}" aria-pressed="${draft.days[i]}">${d}</button>`).join('')}</div>
+        <label class="card check"><div style="flex:1;display:flex;flex-direction:column"><b style="font-size:15px;font-weight:600">Det varierer fra uke til uke</b><span class="small soft">Varsel alle hverdager, og du sier fra kvelden før når du blir hjemme</span></div>
+          <input type="checkbox" data-act="vary" ${draft.vary ? 'checked' : ''}></label>
+      </div>`;
+    foot = `<button class="primary" data-act="next" ${draft.days.some(Boolean) ? '' : 'disabled'}>Neste</button>`;
+  } else {
+    body = `<div style="display:flex;flex-direction:column;gap:8px"><h1>Få beskjed når bussen eller toget går</h1>
+      <p class="soft">Ett varsel før hver reise, og et ekstra hvis noe endrer seg. Kvelden før får du beskjed bare hvis noe er unormalt.</p></div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:22px;background:#EDEDED">
+        <div class="notif"><i></i><div style="display:flex;flex-direction:column;gap:2px"><b>Bussen går om 10 min</b><span style="color:#404040">Så toget fra Oslo S. I rute.</span></div></div>
+        <div class="notif"><i></i><div style="display:flex;flex-direction:column;gap:2px"><b>Toget er innstilt</b><span style="color:#404040">Ta neste avgang i stedet. Du rekker den med samme buss.</span></div></div>
+      </div>
+      <p class="notice">Varsler er ikke slått på i denne versjonen av appen ennå. Svarer du ja, er innstillingene klare når de kommer.</p>`;
+    foot = `<button class="primary" data-act="finish" data-n="1">Ja, jeg vil ha varsler</button><button class="text" data-act="finish" data-n="0">Ikke nå</button>`;
+  }
+  return `<section class="screen">${head}${body}<div style="flex:1"></div><div style="display:flex;flex-direction:column;gap:8px">${foot}</div></section>`;
+}
+function recentHTML(f) {
+  const rec = S.recent || [];
+  if (!rec.length) return '';
+  return `<h2 class="label" style="margin-bottom:8px">Sist brukte</h2><div class="list">${rec.map((p, i) => `<button data-act="pick" data-src="recent" data-i="${i}" aria-pressed="${draft[f]?.id === p.id}"><b>${esc(p.name)}</b><span class="small soft">${esc(p.place || '')}</span></button>`).join('')}</div>`;
+}
+let hits = [], seq = 0, qT = null;
+async function search(text) {
+  const me = ++seq, f = step === 1 ? 'from' : 'to', box = $('#results');
+  if (text.trim().length < 2) { box.innerHTML = recentHTML(f); return; }
+  try {
+    const r = await fetch(GEO + '?' + new URLSearchParams({text, size: '8', layers: 'venue', lang: 'no'}), {headers: {'ET-Client-Name': CLIENT}});
+    if (!r.ok) throw new Error();
+    const j = await r.json();
+    if (me !== seq) return;
+    hits = (j.features || []).map(x => ({id: x.properties.id, name: x.properties.name, place: x.properties.locality || x.properties.county || '',
+      lon: x.geometry?.coordinates?.[0], lat: x.geometry?.coordinates?.[1]}));
+    box.innerHTML = hits.length ? `<div class="list">${hits.map((p, i) => `<button data-act="pick" data-src="hits" data-i="${i}" aria-pressed="${draft[f]?.id === p.id}"><b>${esc(p.name)}</b><span class="small soft">${esc(p.place)}</span></button>`).join('')}</div>`
+      : '<p class="state">Fant ingen stopp med det navnet.</p>';
+  } catch { if (me === seq) box.innerHTML = '<p class="state">Fikk ikke kontakt med Entur. Sjekk nettet og prøv igjen.</p>'; }
+}
+
+function appHTML() {
+  const tabs = [['now', 'Nå'], ['eve', 'I morgen'], ['notif', 'Varsler'], ['route', 'Rute']];
+  let body = '';
+  if (tab === 'now') {
+    const [a, b] = ends();
+    const homeToday = dir() === 'out' && S.plans[today()] === 'home';
+    body = `<div class="row"><div style="flex:1;display:flex;flex-direction:column"><span class="small soft">${dir() === 'out' ? 'Til jobb' : 'Hjem'}</span><b style="font-size:17px">${esc(short(a.name))} → ${esc(short(b.name))}</b></div>
+      <button class="sq" data-act="flip" aria-label="Bytt retning">${ICON.swap}</button></div>
+      ${homeToday ? '<p class="notice">Du har meldt hjemmekontor i dag. Reisen vises likevel her hvis du trenger den.</p>' : ''}
+      <div id="now">${nowHTML()}</div>`;
+  } else if (tab === 'eve') body = `<div id="eve">${eveHTML()}</div>`;
+  else if (tab === 'notif') body = notifHTML();
+  else body = routeHTML();
+  return `<div class="app"><main class="content">${body}</main>
+    <nav class="tabs" aria-label="Faner">${tabs.map(([id, n]) => `<button data-act="tab" data-t="${id}" ${tab === id ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav></div>`;
+}
+
+function nowHTML() {
+  if (now.err && !now.trips) return '<div class="card state"><b style="color:#171717">Fikk ikke hentet avganger</b><br>Sjekk nettforbindelsen og prøv igjen.</div>' + stampHTML();
+  if (!now.trips) return '<p class="state">Henter avganger …</p>';
+  const trips = now.trips.filter(t => t.start > Date.now() - 30000);
+  if (!trips.length) return '<p class="state">Ingen avganger funnet akkurat nå.</p>' + stampHTML();
+  const t = trips[0], st = status(t), first = t.legs[0], left = Math.round((first.start - Date.now()) / MIN);
+  const leftText = left <= 0 ? 'nå' : left < 60 ? left + ' min' : Math.floor(left / 60) + ' t ' + (left % 60) + ' min';
+  const hero = `<div class="hero" style="background:${st.hero}"><div style="flex:1;display:flex;flex-direction:column">
+      <span class="sub">${modeOf(first.mode).the} går ${left <= 0 ? '' : 'om'}</span><span class="big">${leftText}</span>
+      <span class="sub">kl. ${hm(first.start)} · fremme ${hm(t.end)}</span></div>
+      <span class="pill ${st.cls}" style="padding:8px 12px;font-size:14px">${st.word}</span></div>`;
+  const [a, b] = ends();
+  const wx = now.wx ? `<div class="card wx" aria-label="Værvarsel for reisen">
+      <div>${ICON[now.wx[0].icon]}<div style="display:flex;flex-direction:column"><span class="small soft">${esc(short(a.name))} nå</span><b>${wxText(now.wx[0])}</b></div></div>
+      <div>${now.wx[1] ? ICON[now.wx[1].icon] : ''}<div style="display:flex;flex-direction:column"><span class="small soft">Fremme ${hm(t.end)}</span><b>${wxText(now.wx[1]) || '–'}</b></div></div></div>` : '';
+  const notes = []; trips.slice(0, 4).forEach(x => x.notes.forEach(n => { if (!notes.some(y => y.title === n.title)) notes.push(n); }));
+  const later = trips.slice(1, 6).map(x => { const s = status(x); return `<div class="r"><b>${hm(x.start)}</b><span>${esc(chain(x))} → ${hm(x.end)}</span><span class="pill ${s.cls}">${s.word}</span></div>`; }).join('');
+  return `${hero}${wx}<div class="card tl">${timelineHTML(t)}</div>
+    ${notes.slice(0, 2).map(n => `<div class="alert" role="status">${ICON.warn}<span><b>${esc(n.title)}</b>${n.text && n.text !== n.title ? '<br>' + esc(n.text.slice(0, 220)) : ''}</span></div>`).join('')}
+    ${later ? `<div class="later"><h2 style="font-size:15px;color:var(--soft);margin-bottom:2px">Senere</h2>${later}</div>` : ''}${stampHTML()}`;
+}
+function timelineHTML(t) {
+  const rows = [];
+  t.legs.forEach((l, i) => {
+    const m = modeOf(l.mode), next = t.legs[i + 1];
+    rows.push({time: l.start, name: l.from, chip: `${m.name}${l.code ? ' ' + l.code : ''}`, chipBg: m.chip, note: l.mode === 'rail' && l.fromQuay ? 'Spor ' + l.fromQuay : '', line: `background:${m.line}`, first: i === 0});
+    if (next) {
+      const gap = Math.round((next.start - l.end) / MIN), what = modeOf(next.mode).name.toLowerCase();
+      const same = l.to === next.from;
+      rows.push({time: l.end, name: l.to, note: `${gap} min til ${what === 'tog' ? 'toget' : what === 'buss' ? 'bussen' : what}`, noteColor: gap < 4 ? '#B45309' : '#15803D',
+        line: same ? 'background:transparent' : 'width:0;border-left:3px dotted #737373', skipNext: same});
+    } else {
+      rows.push({time: l.end, name: l.to, note: 'Fremme' + (l.mode === 'rail' && l.toQuay ? ' · spor ' + l.toQuay : ''), last: true});
+    }
+  });
+  // Når byttet skjer på samme stopp, slås ankomst og avgang sammen i én rad
+  const out = [];
+  rows.forEach((r, i) => { if (rows[i - 1]?.skipNext) { const p = out[out.length - 1]; out[out.length - 1] = {...r, time: r.time, note: [p.note, r.note].filter(Boolean).join(' · '), noteColor: p.noteColor}; } else out.push(r); });
+  return out.map(r => `<div class="stop"><div class="rail"><span class="dot" style="${r.first ? 'background:#2563EB;border-color:#2563EB' : r.last ? 'background:#171717' : ''}"></span><span class="line" style="${r.last ? 'background:transparent' : r.line}"></span></div>
+    <div class="body"><div class="top"><b>${hm(r.time)}</b><span>${esc(short(r.name))}</span>${r.chip ? `<span class="chip" style="background:${r.chipBg}">${esc(r.chip)}</span>` : ''}</div>
+    ${r.note ? `<span class="note" style="color:${r.noteColor || '#5C5C5C'}">${esc(r.note)}</span>` : ''}</div></div>`).join('');
+}
+const stampHTML = () => `<div class="stamp"><span>${now.at ? 'Oppdatert ' + hm(now.at) : ''}${now.err && now.trips ? ' · siste forsøk feilet' : ''}</span><button data-act="refresh">Oppdater</button></div>`;
+
+async function loadNow() {
+  clearTimeout(timer);
+  const d = dir(), [a, b] = ends(d);
+  try {
+    const trips = await entur(a.id, b.id);
+    if (d !== dir() || view !== 'app' || tab !== 'now') return;
+    now.trips = trips; now.err = false; now.at = Date.now();
+    const t = trips.find(x => x.start > Date.now() - 30000);
+    try { now.wx = await Promise.all([weather(a, Date.now()), t ? weather(b, t.end) : null]); if (!now.wx[0]) now.wx = null; } catch { now.wx = null; }
+  } catch { now.err = true; }
+  if (view === 'app' && tab === 'now') { const el = $('#now'); if (el) el.innerHTML = nowHTML(); }
+  if (!document.hidden) timer = setTimeout(loadNow, MIN);
+}
+
+// ---------- Kveldssjekk ----------
+function tomorrow() { const d = new Date(); d.setDate(d.getDate() + 1); return d; }
+function atMin(d, m) { const x = new Date(d); x.setHours(Math.floor(m / 60), m % 60, 0, 0); return x; }
+async function loadEve() {
+  eve = {loaded: true, loading: true};
+  const d = tomorrow(), [a, b] = [S.route.from, S.route.to];
+  try {
+    const [main, early, back] = await Promise.all([
+      entur(a.id, b.id, atMin(d, S.tOut - 10).toISOString()),
+      entur(a.id, b.id, atMin(d, S.tOut - 45).toISOString()),
+      entur(b.id, a.id, atMin(d, S.tHome - 10).toISOString())]);
+    let wx = null; try { wx = await weather(a, +atMin(d, S.tOut)); } catch {}
+    eve = {loaded: true, main, early, back, wx, at: Date.now()};
+  } catch { eve = {loaded: true, err: true}; }
+  if (view === 'app' && tab === 'eve') { const el = $('#eve'); if (el) { el.innerHTML = eveHTML(); } }
+}
+function eveHTML() {
+  const d = tomorrow(), name = d.toLocaleDateString('nb-NO', {weekday: 'long'}), commuting = S.vary ? dayIdx(d) < 5 : S.days[dayIdx(d)];
+  const head = `<div style="display:flex;flex-direction:column;gap:4px"><span class="small soft">Kveldssjekk${eve.at ? ' · oppdatert ' + hm(eve.at) : ''}</span><h1>I morgen, ${name}</h1></div>`;
+  if (!commuting) return head + '<div class="verdict" style="background:#F0F0F0;color:#404040"><b style="font-size:14px">Ingen pendling i morgen</b><span style="font-size:15px">I morgen er ikke en av dagene du har valgt. Du kan endre dagene under Rute.</span></div>';
+  if (eve.loading) return head + '<p class="state">Sjekker morgendagen …</p>';
+  if (eve.err) return head + '<div class="card state"><b style="color:#171717">Fikk ikke sjekket morgendagen</b><br>Prøv igjen om litt.</div><button class="quiet" data-act="eve-reload">Prøv igjen</button>';
+  const t = eve.main?.[0];
+  if (!t) return head + '<p class="state">Fant ingen reiser i morgen tidlig.</p>';
+  const notes = []; [...eve.main.slice(0, 3), ...(eve.back || []).slice(0, 2)].forEach(x => x.notes.forEach(n => { if (!notes.some(y => y.title === n.title)) notes.push(n); }));
+  const bad = notes.length > 0 || eve.main.slice(0, 2).some(x => status(x).cls === 'bad');
+  const first = t.legs[0], m = modeOf(first.mode).name;
+  const early = (eve.early || []).find(x => x.start < first.start - 10 * MIN);
+  const plan = S.plans[today(d)] || '';
+  const card = bad
+    ? `<div class="verdict" style="background:#FEF3C7;color:#78350F"><b style="font-size:14px">Vurder hjemmekontor</b><span style="font-size:22px;line-height:1.25;font-weight:700">${esc(notes[0]?.title || 'Innstilte avganger i morgen tidlig')}</span>${notes[0]?.text && notes[0].text !== notes[0].title ? `<span style="font-size:15px">${esc(notes[0].text.slice(0, 240))}</span>` : ''}</div>`
+    : `<div class="verdict" style="background:#DCFCE7;color:#14532D"><b style="font-size:14px">Alt ser normalt ut</b><span style="font-size:22px;line-height:1.25;font-weight:700">Ta ${m.toLowerCase()} ${hm(first.start)} som vanlig</span><span style="font-size:15px">Ingen meldte avvik på ruten din.</span></div>`;
+  const backNotes = (eve.back || []).slice(0, 2).flatMap(x => x.notes);
+  const info = `<div class="card info">
+    <div><span>Reisen rundt ${fmt(S.tOut)}</span><b>${m} ${esc(first.code)} kl. ${hm(first.start)} · fremme ${hm(t.end)}</b></div>
+    ${eve.wx ? `<div><span>Vær om morgenen</span><b>${wxText(eve.wx)}</b></div>` : ''}
+    <div><span>Hjemreisen rundt ${fmt(S.tHome)}</span><b>${backNotes.length ? esc(backNotes[0].title) : 'Ingen meldte avvik'}</b></div></div>`;
+  const choices = bad ? `<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;flex-direction:column;gap:4px"><h2>Hva gjør du i morgen?</h2>
+      <p class="soft" style="font-size:14px">Velger du ingenting, vises reisen som vanlig i morgen.</p></div>
+      <div class="choices">
+        <button data-act="plan" data-p="home" aria-pressed="${plan === 'home'}">${plan === 'home' ? 'Hjemmekontor ✓' : 'Jobber hjemme'}<small>${plan === 'home' ? 'Morgenreisen er markert som hjemmekontor' : 'Slipper omveien i morgen'}</small></button>
+        ${early ? `<button data-act="plan" data-p="early" aria-pressed="${plan === 'early'}">${plan === 'early' ? 'Reiser tidlig ✓' : 'Reiser tidlig'}<small>${modeOf(early.legs[0].mode).name} ${hm(early.start)}, fremme ${hm(early.end)}</small></button>` : ''}
+      </div></div>` : '';
+  return head + card + info + choices;
+}
+
+function notifHTML() {
+  const rows = [['morning', 'Morgen', 'Før bussen eller toget til jobb går'], ['home', 'Ettermiddag', 'Før toget eller bussen hjem går'], ['eve', 'Kveldssjekk kl. 21', 'Bare hvis noe er unormalt i morgen'], ['only', 'Bare ved avvik', 'Ingen varsel når alt går som normalt']];
+  const days = S.vary ? 'mandag–fredag, unntatt dager du melder hjemmekontor kvelden før' : DAYS.filter((_, i) => S.days[i]).join(', ').toLowerCase();
+  return `<h1>Varsler</h1>
+    <p class="notice">Push-varsler er ikke slått på i denne versjonen ennå. Valgene dine lagres og brukes når varslingen er klar.</p>
+    <div class="card settings">${rows.map(([k, t, h]) => `<label><div><b>${t}</b><span class="small soft">${h}</span></div><input type="checkbox" data-act="nset" data-k="${k}" ${S.notif[k] ? 'checked' : ''}></label>`).join('')}</div>
+    <div class="card row" style="padding:12px 14px"><div style="flex:1;display:flex;flex-direction:column"><span class="small soft">Varsle før avgang</span><b style="font-size:20px">${S.lead} min</b></div>
+      <button class="sq" data-act="lead" data-d="-5" aria-label="Færre minutter">−</button><button class="sq" data-act="lead" data-d="5" aria-label="Flere minutter">+</button></div>
+    <p class="soft" style="font-size:14px">Varslene gjelder dagene du pendler: ${days}. Morgen rundt ${fmt(S.tOut)}, hjem rundt ${fmt(S.tHome)}.</p>`;
+}
+function routeHTML() {
+  const days = S.vary ? 'Varierer (man–fre)' : DAYS.filter((_, i) => S.days[i]).join(', ');
+  return `<h1>Din rute</h1>
+    <div class="card kv"><div><span>Fra</span><b>${esc(S.route.from.name)}</b></div><div><span>Til</span><b>${esc(S.route.to.name)}</b></div>
+      <div><span>Til jobb</span><b>ca. ${fmt(S.tOut)}</b></div><div><span>Hjem</span><b>ca. ${fmt(S.tHome)}</b></div><div><span>Dager</span><b>${days}</b></div></div>
+    <button class="quiet" data-act="edit">Endre ruten</button>
+    <button class="text" data-act="restart">Start oppsettet på nytt</button>
+    <footer>Sanntid fra <a href="https://entur.no">Entur</a> · vær fra <a href="https://www.met.no">Meteorologisk institutt</a></footer>`;
+}
+
+// ---------- Hendelser ----------
+function startSetup(fromScratch) {
+  draft = {from: fromScratch ? null : S.route?.from || null, to: fromScratch ? null : S.route?.to || null, tOut: S.tOut, tHome: S.tHome, days: [...S.days], vary: S.vary};
+  step = 1; view = 'steps'; render();
+}
+function bind() {
+  const q = $('#q');
+  if (q) q.addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => search(e.target.value), 250); });
+}
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.dataset.act === 'vary') { draft.vary = el.checked; if (draft.vary) draft.days = [true, true, true, true, true, false, false]; render(); }
+  if (el.dataset.act === 'nset') { S.notif[el.dataset.k] = el.checked; save(); }
+});
+document.addEventListener('click', e => {
+  const el = e.target.closest('button[data-act]'); if (!el || el.disabled) return;
+  const a = el.dataset.act;
+  if (a === 'start') startSetup(true);
+  else if (a === 'back') { if (step > 1) { step--; render(); } else { view = S.route ? 'app' : 'welcome'; render(); } }
+  else if (a === 'pick') {
+    const f = step === 1 ? 'from' : 'to', p = (el.dataset.src === 'recent' ? S.recent : hits)[+el.dataset.i];
+    draft[f] = p; S.recent = [p, ...(S.recent || []).filter(r => r.id !== p.id)].slice(0, 3); save(); render();
+  }
+  else if (a === 'next') { step++; render(); }
+  else if (a === 'time') { const k = el.dataset.k, lo = k === 'tOut' ? 300 : 720, hi = k === 'tOut' ? 660 : 1260; draft[k] = Math.min(hi, Math.max(lo, draft[k] + +el.dataset.d)); render(); }
+  else if (a === 'day') { const i = +el.dataset.i; draft.days[i] = !draft.days[i]; draft.vary = false; render(); }
+  else if (a === 'finish') {
+    Object.assign(S, {route: {from: draft.from, to: draft.to}, tOut: draft.tOut, tHome: draft.tHome, days: draft.days, vary: draft.vary, wantNotif: el.dataset.n === '1'});
+    if (el.dataset.n !== '1') S.notif = {morning: false, home: false, eve: false, only: false};
+    save(); view = 'app'; tab = 'now'; flip = null; now = {trips: null}; eve = {loaded: false}; render();
+  }
+  else if (a === 'tab') { tab = el.dataset.t; if (tab === 'now') now = {...now}; render(); window.scrollTo(0, 0); }
+  else if (a === 'flip') { flip = flip === half() ? null : half(); now = {trips: null}; render(); }
+  else if (a === 'refresh') { loadNow(); }
+  else if (a === 'eve-reload') { eve = {loaded: false}; render(); }
+  else if (a === 'plan') { const k = today(tomorrow()); S.plans[k] = S.plans[k] === el.dataset.p ? '' : el.dataset.p; save(); $('#eve').innerHTML = eveHTML(); }
+  else if (a === 'lead') { S.lead = Math.min(30, Math.max(0, S.lead + +el.dataset.d)); save(); render(); }
+  else if (a === 'edit') startSetup(false);
+  else if (a === 'restart') { S.route = null; save(); view = 'welcome'; render(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'app' && tab === 'now') { render(); } });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+}
+</script>
+</body>
+</html>
