@@ -127,6 +127,15 @@ input[type=search]{height:52px;width:100%;border-radius:14px;border:1px solid #D
 .primary.go.pulse{animation:pulse 1.2s ease-out 2}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,111,179,.55)}100%{box-shadow:0 0 0 14px rgba(47,111,179,0)}}
 .hint{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;color:#15803D}
+.about{padding:0 16px}
+.about summary{min-height:52px;display:flex;align-items:center;gap:10px;font-weight:600;color:var(--btnInk);cursor:pointer;list-style:none}
+.about summary::-webkit-details-marker{display:none}
+.about summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.about[open] summary::after{transform:rotate(-135deg)}
+.about .src{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.about .src b{font-size:15px}.about .src a{color:var(--btnInk)}
+.about .src .t{color:#15803D;font-weight:600}.about .src .t.old{color:#B45309}
+.about p.tip{padding:12px 0 14px;border-top:1px solid var(--line);font-size:14px}
 footer{text-align:center;font-size:12px;color:#737373;padding:4px 0 8px}
 footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -188,7 +197,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 // Midlertidig tilstand (lagres ikke)
 let view = S.route ? 'app' : 'welcome';
 let step = 1, tab = 'now', draft = null, flip = null, timer = null;
-let now = {trips: null, err: false, at: 0, wx: null}, eve = {loaded: false};
+let now = {trips: null, err: false, at: 0, wx: null}, eve = {loaded: false}, aboutOpen = false;
+const EVE_MAX_AGE = 15 * MIN;
 
 // ---------- Data ----------
 async function entur(from, to, dt) {
@@ -264,7 +274,7 @@ function render() {
   else root.innerHTML = appHTML();
   bind();
   if (view === 'app' && tab === 'now') loadNow();
-  if (view === 'app' && tab === 'eve' && !eve.loaded) loadEve();
+  if (view === 'app' && tab === 'eve' && (!eve.loaded || (eve.at && Date.now() - eve.at > EVE_MAX_AGE))) loadEve(true);
 }
 
 function welcomeHTML() {
@@ -392,7 +402,7 @@ function nowHTML() {
   const later = trips.slice(1, 6).map(x => { const s = status(x); return `<div class="r"><b>${hm(x.start)}</b><span>${esc(chain(x))} → ${hm(x.end)}</span><span class="pill ${s.cls}">${s.word}</span></div>`; }).join('');
   return `${hero}${wx}<div class="card tl">${timelineHTML(t)}</div>
     ${notes.slice(0, 2).map(n => `<div class="alert" role="status">${ICON.warn}<span><b>${esc(n.title)}</b>${n.text && n.text !== n.title ? '<br>' + esc(n.text.slice(0, 220)) : ''}</span></div>`).join('')}
-    ${later ? `<div class="later"><h2 style="font-size:15px;color:var(--soft);margin-bottom:2px">Senere</h2>${later}</div>` : ''}${stampHTML()}`;
+    ${later ? `<div class="later"><h2 style="font-size:15px;color:var(--soft);margin-bottom:2px">Senere</h2>${later}</div>` : ''}${stampHTML()}${aboutHTML('now')}`;
 }
 function timelineHTML(t) {
   const rows = [];
@@ -415,7 +425,21 @@ function timelineHTML(t) {
     <div class="body"><div class="top"><b>${hm(r.time)}</b><span>${esc(short(r.name))}</span>${r.chip ? `<span class="chip" style="background:${r.chipBg}">${esc(r.chip)}</span>` : ''}</div>
     ${r.note ? `<span class="note" style="color:${r.noteColor || '#5C5C5C'}">${esc(r.note)}</span>` : ''}</div></div>`).join('');
 }
-const stampHTML = () => `<div class="stamp"><span>${now.at ? 'Oppdatert ' + hm(now.at) : ''}${now.err && now.trips ? ' · siste forsøk feilet' : ''}</span><button data-act="refresh">Oppdater</button></div>`;
+const stampHTML = () => `<div class="stamp"><span>${now.at ? 'Oppdatert ' + hm(now.at) + ' · oppdateres av seg selv hvert minutt' : ''}${now.err && now.trips ? ' · siste forsøk feilet' : ''}</span><button data-act="refresh">Oppdater</button></div>`;
+
+function ago(t) {
+  if (!t) return 'ikke hentet ennå';
+  const m = Math.round((Date.now() - t) / MIN);
+  return `hentet kl. ${hm(t)} (${m < 1 ? 'akkurat nå' : m === 1 ? 'for 1 minutt siden' : m < 60 ? 'for ' + m + ' minutter siden' : 'for over en time siden'})`;
+}
+function aboutHTML(kind) {
+  const isNow = kind === 'now', tTrip = isNow ? now.at : eve.at, tWx = isNow ? (now.wx ? now.at : 0) : (eve.wx ? eve.at : 0);
+  const old = t => t && Date.now() - t > (isNow ? 3 * MIN : EVE_MAX_AGE) ? ' old' : '';
+  return `<details class="card about" data-about ${aboutOpen ? 'open' : ''}><summary>Hvor kommer dataene fra?</summary>
+    <div class="src"><b>Avganger, sanntid og avvik</b><span class="soft">Fra <a href="https://entur.no" target="_blank" rel="noopener">Entur</a>, som samler ruter og sanntid for all kollektivtrafikk i Norge. For tog kommer sanntiden fra Bane NOR, som følger togene på sporet. For buss kommer den fra selskapet som kjører, for eksempel Ruter.</span><span class="t${old(tTrip)}">${isNow ? 'Sist' : 'Kveldssjekken ble'} ${ago(tTrip)}</span></div>
+    <div class="src"><b>Vær</b><span class="soft">Fra <a href="https://www.met.no" target="_blank" rel="noopener">Meteorologisk institutt</a>, de samme dataene som Yr bruker. Varselet fornyes omtrent hver time.</span><span class="t${old(tWx)}">${tWx ? 'Sist ' + ago(tWx) : 'Ikke hentet'}</span></div>
+    <p class="tip"><b>Du trenger ikke oppdatere siden selv.</b> ${isNow ? 'Avgangene hentes på nytt hvert minutt mens appen er åpen, og med en gang du går tilbake til appen.' : 'Kveldssjekken hentes på nytt hvert kvarter mens du ser på den, og når du åpner fanen hvis den er eldre enn et kvarter.'} Knappen «Oppdater» henter nye data med en gang.</p></details>`;
+}
 
 async function loadNow() {
   clearTimeout(timer);
@@ -434,8 +458,11 @@ async function loadNow() {
 // ---------- Kveldssjekk ----------
 function tomorrow() { const d = new Date(); d.setDate(d.getDate() + 1); return d; }
 function atMin(d, m) { const x = new Date(d); x.setHours(Math.floor(m / 60), m % 60, 0, 0); return x; }
-async function loadEve() {
-  eve = {loaded: true, loading: true};
+let eveTimer = null;
+async function loadEve(keep) {
+  clearTimeout(eveTimer);
+  eve = keep && eve.at ? {...eve, refreshing: true} : {loaded: true, loading: true};
+  { const el = $('#eve'); if (el && view === 'app' && tab === 'eve') el.innerHTML = eveHTML(); }
   const d = tomorrow(), [a, b] = [S.route.from, S.route.to];
   try {
     const [main, early, back] = await Promise.all([
@@ -445,8 +472,9 @@ async function loadEve() {
     let wx = null;
     try { wx = await Promise.all([weather(a, +atMin(d, S.tOut)).catch(() => null), weather(b, +atMin(d, S.tHome)).catch(() => null)]); if (!wx[0] && !wx[1]) wx = null; } catch {}
     eve = {loaded: true, main, early, back, wx, at: Date.now()};
-  } catch { eve = {loaded: true, err: true}; }
+  } catch { eve = eve.at ? {...eve, refreshing: false, failed: true} : {loaded: true, err: true}; }
   if (view === 'app' && tab === 'eve') { const el = $('#eve'); if (el) { el.innerHTML = eveHTML(); } }
+  eveTimer = setTimeout(() => { if (view === 'app' && tab === 'eve' && !document.hidden) loadEve(true); }, EVE_MAX_AGE);
 }
 function tripState(t) {
   if (t.legs.some(l => l.cancelled)) return {word: 'Innstilt', cls: 'bad'};
@@ -473,12 +501,13 @@ function eveWxHTML() {
 }
 function eveHTML() {
   const d = tomorrow(), name = d.toLocaleDateString('nb-NO', {weekday: 'long'}), commuting = S.vary ? dayIdx(d) < 5 : S.days[dayIdx(d)];
-  const head = `<div style="display:flex;flex-direction:column;gap:4px"><span class="small soft">Kveldssjekk${eve.at ? ' · oppdatert ' + hm(eve.at) : ''}</span><h1>I morgen, ${name}</h1></div>`;
-  if (!commuting) return head + '<div class="verdict" style="background:#F0F0F0;color:#404040"><b style="font-size:14px">Ingen pendling i morgen</b><span style="font-size:15px">I morgen er ikke en av dagene du har valgt. Du kan endre dagene under Rute.</span></div>' + eveWxHTML();
+  const head = `<div style="display:flex;flex-direction:column;gap:4px"><span class="small soft">Kveldssjekk${eve.refreshing ? ' · oppdaterer …' : eve.at ? ' · oppdatert ' + hm(eve.at) : ''}</span><h1>I morgen, ${name}</h1></div>`;
+  const foot = `<div class="stamp"><span>${eve.at ? 'Oppdatert ' + hm(eve.at) + ' · oppdateres av seg selv hvert kvarter' : ''}${eve.failed ? ' · siste forsøk feilet' : ''}</span><button data-act="eve-refresh">Oppdater</button></div>${aboutHTML('eve')}`;
+  if (!commuting) return head + '<div class="verdict" style="background:#F0F0F0;color:#404040"><b style="font-size:14px">Ingen pendling i morgen</b><span style="font-size:15px">I morgen er ikke en av dagene du har valgt. Du kan endre dagene under Rute.</span></div>' + eveWxHTML() + foot;
   if (eve.loading) return head + '<p class="state">Sjekker morgendagen …</p>';
   if (eve.err) return head + '<div class="card state"><b style="color:#171717">Fikk ikke sjekket morgendagen</b><br>Prøv igjen om litt.</div><button class="quiet" data-act="eve-reload">Prøv igjen</button>';
   const t = eve.main?.[0], back = eve.back?.[0];
-  if (!t) return head + '<p class="state">Fant ingen reiser i morgen tidlig.</p>' + eveWxHTML();
+  if (!t) return head + '<p class="state">Fant ingen reiser i morgen tidlig.</p>' + eveWxHTML() + foot;
   const notes = []; [...eve.main.slice(0, 3), ...(eve.back || []).slice(0, 2)].forEach(x => x.notes.forEach(n => { if (!notes.some(y => y.title === n.title)) notes.push(n); }));
   const bad = notes.length > 0 || eve.main.slice(0, 2).some(x => status(x).cls === 'bad');
   const first = t.legs[0], m = modeOf(first.mode).name;
@@ -494,7 +523,7 @@ function eveHTML() {
         ${early ? `<button data-act="plan" data-p="early" aria-pressed="${plan === 'early'}">${plan === 'early' ? 'Reiser tidlig ✓' : 'Reiser tidlig'}<small>${modeOf(early.legs[0].mode).name} ${hm(early.start)}, fremme ${hm(early.end)}</small></button>` : ''}
       </div></div>` : '';
   const trips = `<div class="trips">${tripCard('out', t, S.route.from, S.route.to, S.tOut)}${tripCard('home', back, S.route.to, S.route.from, S.tHome)}</div>`;
-  return `<div class="eve">${head}${card}${choices}${trips}${eveWxHTML()}</div>`;
+  return `<div class="eve">${head}${card}${choices}${trips}${eveWxHTML()}${foot}</div>`;
 }
 
 function notifHTML() {
@@ -554,12 +583,14 @@ document.addEventListener('click', e => {
   else if (a === 'flip') { flip = flip === half() ? null : half(); now = {trips: null}; render(); }
   else if (a === 'refresh') { loadNow(); }
   else if (a === 'eve-reload') { eve = {loaded: false}; render(); }
+  else if (a === 'eve-refresh') loadEve(true);
   else if (a === 'plan') { const k = today(tomorrow()); S.plans[k] = S.plans[k] === el.dataset.p ? '' : el.dataset.p; save(); $('#eve').innerHTML = eveHTML(); }
   else if (a === 'lead') { S.lead = Math.min(30, Math.max(0, S.lead + +el.dataset.d)); save(); render(); }
   else if (a === 'edit') startSetup(false);
   else if (a === 'restart') { S.route = null; save(); view = 'welcome'; render(); }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'app' && tab === 'now') { render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'app' && (tab === 'now' || tab === 'eve')) { render(); } });
+document.addEventListener('toggle', e => { if (e.target.matches?.('[data-about]')) aboutOpen = e.target.open; }, true);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
