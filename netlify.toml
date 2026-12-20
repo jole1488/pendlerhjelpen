@@ -1,0 +1,8 @@
+# Pendlerhjelpen: selve appen er statiske filer i roten.
+# Varslene sendes av funksjonene i netlify/functions.
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
