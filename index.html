@@ -241,8 +241,10 @@ const wxText = w => w ? `${w.temp < 0 ? '−' + Math.abs(w.temp) : w.temp}° · 
 
 // ---------- Retning ----------
 const half = () => today() + (nowMin() < (S.tOut + S.tHome) / 2 ? 'am' : 'pm');
+const commuteDay = (d = new Date()) => S.vary ? dayIdx(d) < 5 : !!S.days[dayIdx(d)];
 function dir() {
-  const base = nowMin() < (S.tOut + S.tHome) / 2 ? 'out' : 'home';
+  // På dager du ikke pendler vises ruten slik du satte den opp. På pendledager bytter den til hjemreisen midt på dagen.
+  const base = commuteDay() && nowMin() >= (S.tOut + S.tHome) / 2 ? 'home' : 'out';
   return flip === half() ? (base === 'out' ? 'home' : 'out') : base;
 }
 const ends = (d = dir()) => d === 'out' ? [S.route.from, S.route.to] : [S.route.to, S.route.from];
